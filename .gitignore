@@ -1,3 +1,18 @@
+# Рабочая база, резервные копии и секреты
 runtime/
-__pycache__/
 .env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Локальные файлы ОС и редакторов
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.log
