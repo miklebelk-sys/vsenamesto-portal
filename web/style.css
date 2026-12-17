@@ -95,6 +95,7 @@ a { color: var(--brand-dark); }
 
 .session { display: flex; align-items: center; gap: 12px; }
 .who { margin: 0; font-size: 14px; color: var(--ink-soft); }
+.who:empty { display: none; }
 .who::before {
   content: "";
   display: inline-block;
