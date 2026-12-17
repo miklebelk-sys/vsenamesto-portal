@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Всенаместо — личный кабинет клиента</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<p class="strip">Учебный портал агентства «Всенаместо». Все данные вымышленные, сервис работает только на этом компьютере.</p>
+
+<header class="topbar">
+  <a class="brand" href="/">
+    <span class="mark" aria-hidden="true"></span>
+    <span class="brand-text">Всенаместо<i>агентство организации пространства</i></span>
+  </a>
+  <div class="session">
+    <p id="who" class="who" hidden></p>
+    <button id="logout" type="button" class="ghost" hidden>Выйти</button>
+  </div>
+</header>
+
+<main>
+  <div id="notice" role="status" aria-live="polite"></div>
+
+  <!-- Экран входа: данные заявок недоступны, пока сеанс не подтверждён сервером. -->
+  <section id="auth-view" class="auth">
+    <div class="auth-copy">
+      <p class="kicker">Личный кабинет клиента</p>
+      <h1>Порядок в доме<br>начинается с заявки</h1>
+      <p class="lead">Расскажите, какие помещения нужно разобрать и организовать. Оператор увидит заявку,
+        ответит в переписке и отметит этап работы. Всё — в одном кабинете.</p>
+      <ul class="steps-brief">
+        <li><b>1. Опишите задачу.</b> Помещения, площади, что мешает сейчас.</li>
+        <li><b>2. Обсудите детали.</b> Переписка по заявке, вопросы оператора.</li>
+        <li><b>3. Следите за этапом.</b> Новая → В работе → Готово.</li>
+      </ul>
+    </div>
+
+    <form id="login-form" class="card auth-card" novalidate>
+      <h2>Вход в кабинет</h2>
+      <p class="hint">Вход уже создан при первом запуске сервера. Новых регистраций портал не делает.</p>
+
+      <label for="login">Логин</label>
+      <input id="login" name="login" autocomplete="username" maxlength="80"
+             placeholder="client-a" required aria-describedby="login-hint login-error">
+      <span id="login-hint" class="hint">Учебные входы: client-a, client-b. Оператор работает в окне /operator.</span>
+      <p id="login-error" class="error" role="alert"></p>
+
+      <label for="password">Учебный пароль</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" maxlength="200"
+             required aria-describedby="password-hint password-error">
+      <span id="password-hint" class="hint">Тот, что вы ввели при запуске сервера. Он нигде не сохраняется.</span>
+      <p id="password-error" class="error" role="alert"></p>
+
+      <p id="login-form-error" class="error" role="alert"></p>
+      <button id="login-submit" class="primary" type="submit">Войти в кабинет</button>
+      <p class="footnote">Пароль не хранится в браузере: вход подтверждает сервер на каждом запросе.</p>
+    </form>
+  </section>
+
+  <!-- Кабинет появляется только после успешного ответа /api/me или /api/login. -->
+  <section id="cabinet" hidden>
+    <div class="head">
+      <div>
+        <p class="kicker">Личный кабинет</p>
+        <h1 id="cabinet-title">Мои заявки</h1>
+        <p id="cabinet-sub" class="sub">Заявки на организацию пространства и переписка с оператором.</p>
+      </div>
+      <div class="actions">
+        <button type="button" id="new-request" class="primary">Новая заявка</button>
+        <button type="button" id="refresh" class="ghost">Обновить</button>
+      </div>
+    </div>
+
+    <p class="note" id="examples-note">Две исходные учебные заявки пришли из подготовленной базы — это примеры.
+      Заявки для агентства «Всенаместо» создаются кнопкой «Новая заявка»; удалить или изменить примеры из кабинета нельзя.</p>
+
+    <div class="workspace">
+      <aside class="card list-card">
+        <h2 class="list-title">Список заявок</h2>
+        <label for="filter">Фильтр по статусу</label>
+        <select id="filter">
+          <option value="">Все статусы</option>
+          <option value="new">Новая</option>
+          <option value="in_progress">В работе</option>
+          <option value="done">Готово</option>
+        </select>
+        <p id="list-state" class="hint list-state" role="status" aria-live="polite"></p>
+        <button type="button" id="list-retry" class="ghost small" hidden>Повторить загрузку</button>
+        <div id="request-list" class="request-list" aria-label="Мои заявки"></div>
+      </aside>
+
+      <div class="detail-column">
+        <section id="empty-panel" class="card empty">
+          <h2>Выберите заявку</h2>
+          <p>Слева — ваши заявки. Откройте любую, чтобы увидеть описание, этап работы и переписку.</p>
+          <p class="hint">Нужна новая задача? Нажмите «Новая заявка» — тема и описание сохранятся на сервере.</p>
+        </section>
+
+        <section id="create-panel" class="card" hidden>
+          <h2>Новая заявка</h2>
+          <p class="hint">Опишите помещения и задачу. Владельца и начальный статус «Новая» проставит сервер.</p>
+          <form id="create-form" novalidate>
+            <label for="title">Тема заявки</label>
+            <input id="title" name="title" maxlength="80" required
+                   placeholder="Например: Организация пространства на Мосфильмовской"
+                   aria-describedby="title-hint title-error">
+            <span id="title-hint" class="hint"><span id="title-count">0</span> из 3–80 символов. Пробелы по краям не считаются.</span>
+            <p id="title-error" class="error" role="alert"></p>
+
+            <label for="body">Описание задачи</label>
+            <textarea id="body" name="body" rows="6" maxlength="2000" required
+                      placeholder="Какие помещения, что нужно организовать, что мешает сейчас."
+                      aria-describedby="body-hint body-error"></textarea>
+            <span id="body-hint" class="hint"><span id="body-count">0</span> из 10–2000 символов.</span>
+            <p id="body-error" class="error" role="alert"></p>
+
+            <p id="create-form-error" class="error" role="alert"></p>
+            <div class="form-actions">
+              <button type="submit" class="primary">Создать заявку</button>
+              <button type="button" id="create-cancel" class="ghost">Отмена</button>
+            </div>
+          </form>
+        </section>
+
+        <section id="detail" class="card" hidden>
+          <div class="detail-head">
+            <div>
+              <p class="kicker" id="detail-number">Заявка</p>
+              <h2 id="detail-title"></h2>
+            </div>
+            <span id="detail-status" class="badge"></span>
+          </div>
+          <p id="detail-owner" class="hint"></p>
+          <p id="detail-body" class="user-text"></p>
+
+          <div class="detail-meta">
+            <p class="hint">Создана: <span id="detail-created"></span></p>
+            <p class="hint">Обновлена: <span id="detail-updated"></span></p>
+          </div>
+
+          <ol class="status-track" id="status-track" aria-label="Этапы работы">
+            <li data-step="new">Новая</li>
+            <li data-step="in_progress">В работе</li>
+            <li data-step="done">Готово</li>
+          </ol>
+
+          <h3>История статусов</h3>
+          <ol id="history" class="history"></ol>
+
+          <h3>Переписка по заявке</h3>
+          <div id="messages" class="messages"></div>
+
+          <form id="message-form" novalidate>
+            <label for="text">Сообщение оператору</label>
+            <textarea id="text" name="text" rows="3" maxlength="1000" required
+                      placeholder="Уточните детали или задайте вопрос."
+                      aria-describedby="text-hint text-error"></textarea>
+            <span id="text-hint" class="hint"><span id="text-count">0</span> из 1–1000 символов.</span>
+            <p id="text-error" class="error" role="alert"></p>
+            <p id="message-form-error" class="error" role="alert"></p>
+            <button type="submit" class="primary">Отправить сообщение</button>
+          </form>
+          <p id="closed" class="closed" hidden>Заявка завершена. Переписка доступна только для чтения.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Агентство «Всенаместо» · учебный проект · заявки и переписка сохраняются на этом компьютере
+</footer>
+</body>
+</html>
